@@ -1906,15 +1906,10 @@ class TableView {
     if (filtered.length === 0) return;
 
     const csvRows = [];
-    csvRows.push(this.columns.map((c) => `"${c.replace(/"/g, '""')}"`).join(','));
+    csvRows.push(this.columns.map((c) => escapeCsvCell(c)).join(','));
 
     filtered.forEach(({ row }) => {
-      const line = this.columns.map((col) => {
-        const val = row[col];
-        if (val === null || val === undefined) return '""';
-        const str = typeof val === 'object' ? JSON.stringify(val) : String(val);
-        return `"${str.replace(/"/g, '""')}"`;
-      }).join(',');
+      const line = this.columns.map((col) => escapeCsvCell(row[col])).join(',');
       csvRows.push(line);
     });
 
@@ -4854,6 +4849,17 @@ function jsonToYaml(data, indentLevel = 0) {
   return String(data);
 }
 
+const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r\n]/;
+
+function escapeCsvCell(val) {
+  if (val === null || val === undefined) return '""';
+  let str = typeof val === 'object' ? JSON.stringify(val) : String(val);
+  if (typeof val === 'string' && CSV_FORMULA_PREFIX_RE.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
 function jsonToCsv(data) {
   if (!data) return '';
 
@@ -4875,17 +4881,6 @@ function jsonToCsv(data) {
     return null;
   }
 
-  function escapeCsvCell(val) {
-    if (val === null || val === undefined) return '""';
-    let str = typeof val === 'object' ? JSON.stringify(val) : String(val);
-    if (str.includes('"') || str.includes(',') || str.includes('\n') || str.includes('\r')) {
-      str = `"${str.replace(/"/g, '""')}"`;
-    } else {
-      str = `"${str}"`;
-    }
-    return str;
-  }
-
   const primaryArray = findPrimaryArray(data);
 
   if (primaryArray && primaryArray.length > 0) {
@@ -4899,7 +4894,7 @@ function jsonToCsv(data) {
     });
 
     const headers = Array.from(headerSet);
-    const rows = [headers.map((h) => `"${h.replace(/"/g, '""')}"`).join(',')];
+    const rows = [headers.map((h) => escapeCsvCell(h)).join(',')];
 
     primaryArray.forEach((item) => {
       if (typeof item === 'object' && item !== null && !Array.isArray(item)) {
