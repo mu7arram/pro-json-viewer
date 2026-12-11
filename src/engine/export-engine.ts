@@ -53,6 +53,21 @@ export function jsonToYaml(data: any, indentLevel = 0): string {
   return String(data);
 }
 
+const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+
+/**
+ * Escapes a single value as an RFC 4180 CSV cell and neutralises spreadsheet
+ * formula injection (CWE-1236) on string cells starting with =, +, -, @, \t, or \r.
+ */
+export function escapeCsvCell(val: unknown): string {
+  if (val === null || val === undefined) return '""';
+  let str = typeof val === 'object' ? JSON.stringify(val) : String(val);
+  if (typeof val === 'string' && CSV_FORMULA_PREFIX_RE.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
 /**
  * Converts JSON objects or nested arrays into standard RFC 4180 CSV format.
  */
@@ -77,17 +92,6 @@ export function jsonToCsv(data: any): string {
     return null;
   }
 
-  function escapeCsvCell(val: any): string {
-    if (val === null || val === undefined) return '""';
-    let str = typeof val === 'object' ? JSON.stringify(val) : String(val);
-    if (str.includes('"') || str.includes(',') || str.includes('\n') || str.includes('\r')) {
-      str = `"${str.replace(/"/g, '""')}"`;
-    } else {
-      str = `"${str}"`;
-    }
-    return str;
-  }
-
   const primaryArray = findPrimaryArray(data);
 
   if (primaryArray && primaryArray.length > 0) {
@@ -101,7 +105,7 @@ export function jsonToCsv(data: any): string {
     });
 
     const headers = Array.from(headerSet);
-    const rows: string[] = [headers.map((h) => `"${h.replace(/"/g, '""')}"`).join(',')];
+    const rows: string[] = [headers.map((h) => escapeCsvCell(h)).join(',')];
 
     primaryArray.forEach((item) => {
       if (typeof item === 'object' && item !== null && !Array.isArray(item)) {

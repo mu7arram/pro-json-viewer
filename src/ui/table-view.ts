@@ -1,4 +1,5 @@
 import { copyToClipboard, ensureTabVisible } from '../shared/utils';
+import { escapeCsvCell } from '../engine/export-engine';
 
 export interface TableViewOptions {
   container: HTMLElement;
@@ -708,15 +709,10 @@ export class TableView {
     if (filtered.length === 0) return;
 
     const csvRows: string[] = [];
-    csvRows.push(this.columns.map((c) => `"${c.replace(/"/g, '""')}"`).join(','));
+    csvRows.push(this.columns.map((c) => escapeCsvCell(c)).join(','));
 
     filtered.forEach(({ row }) => {
-      const line = this.columns.map((col) => {
-        const val = row[col];
-        if (val === null || val === undefined) return '""';
-        const str = typeof val === 'object' ? JSON.stringify(val) : String(val);
-        return `"${str.replace(/"/g, '""')}"`;
-      }).join(',');
+      const line = this.columns.map((col) => escapeCsvCell(row[col])).join(',');
       csvRows.push(line);
     });
 
