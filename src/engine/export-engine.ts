@@ -53,11 +53,11 @@ export function jsonToYaml(data: any, indentLevel = 0): string {
   return String(data);
 }
 
-const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r\n]/;
 
 /**
  * Escapes a single value as an RFC 4180 CSV cell and neutralises spreadsheet
- * formula injection (CWE-1236) on string cells starting with =, +, -, @, \t, or \r.
+ * formula injection (CWE-1236) on string cells starting with =, +, -, @, \t, \r, or \n.
  */
 export function escapeCsvCell(val: unknown): string {
   if (val === null || val === undefined) return '""';

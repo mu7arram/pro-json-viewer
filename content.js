@@ -4849,7 +4849,7 @@ function jsonToYaml(data, indentLevel = 0) {
   return String(data);
 }
 
-const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r\n]/;
 
 function escapeCsvCell(val) {
   if (val === null || val === undefined) return '""';

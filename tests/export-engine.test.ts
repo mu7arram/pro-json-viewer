@@ -27,6 +27,7 @@ describe('ExportEngine', () => {
         at: '@SUM(1,1)',
         tab: '\t=1+1',
         cr: '\r=1+1',
+        lf: '\n=1+1',
         hyperlink: '=HYPERLINK("https://evil.example","click")',
         safeEmail: 'a@example.com',
         negativeNum: -42
@@ -34,23 +35,34 @@ describe('ExportEngine', () => {
     ];
 
     const csv = jsonToCsv(data);
-    const lines = csv.split('\n');
-    expect(lines).toHaveLength(2);
-    expect(lines[1]).toBe(
-      [
-        '"\'=1+1"',
-        '"\'+cmd|""/C calc""!A0"',
-        '"\'-1+1"',
-        '"\'@SUM(1,1)"',
-        '"\'\t=1+1"',
-        '"\'\r=1+1"',
-        '"\'=HYPERLINK(""https://evil.example"",""click"")"',
-        '"a@example.com"',
-        '"-42"'
-      ].join(',')
-    );
+    const expectedHeader = [
+      '"eq"',
+      '"plus"',
+      '"minus"',
+      '"at"',
+      '"tab"',
+      '"cr"',
+      '"lf"',
+      '"hyperlink"',
+      '"safeEmail"',
+      '"negativeNum"'
+    ].join(',');
+    const expectedRow = [
+      '"\'=1+1"',
+      '"\'+cmd|""/C calc""!A0"',
+      '"\'-1+1"',
+      '"\'@SUM(1,1)"',
+      '"\'\t=1+1"',
+      '"\'\r=1+1"',
+      '"\'\n=1+1"',
+      '"\'=HYPERLINK(""https://evil.example"",""click"")"',
+      '"a@example.com"',
+      '"-42"'
+    ].join(',');
+    expect(csv).toBe(`${expectedHeader}\n${expectedRow}`);
 
     expect(escapeCsvCell('=1+1')).toBe('"\'=1+1"');
+    expect(escapeCsvCell('\n=1+1')).toBe('"\'\n=1+1"');
     expect(escapeCsvCell(null)).toBe('""');
     expect(escapeCsvCell(undefined)).toBe('""');
     expect(escapeCsvCell(-3.14)).toBe('"-3.14"');
@@ -66,7 +78,7 @@ describe('ExportEngine', () => {
     const container = document.createElement('div');
     new TableView({
       container,
-      data: [{ name: '=1+1', cmd: '+2+2', negStr: '-1+1', email: 'a@example.com', num: -7 }]
+      data: [{ name: '=1+1', cmd: '+2+2', negStr: '-1+1', lf: '\n=1+1', email: 'a@example.com', num: -7 }]
     });
 
     let capturedBlob: Blob | null = null;
@@ -91,7 +103,7 @@ describe('ExportEngine', () => {
       reader.readAsText(capturedBlob!);
     });
     expect(csvText).toBe(
-      '"name","cmd","negStr","email","num"\n"\'=1+1","\'+2+2","\'-1+1","a@example.com","-7"'
+      '"name","cmd","negStr","lf","email","num"\n"\'=1+1","\'+2+2","\'-1+1","\'\n=1+1","a@example.com","-7"'
     );
   });
 
